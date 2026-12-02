@@ -355,13 +355,20 @@ input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rg
 .browse button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
 
 footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
   background: #0d2440;
   color: #cbd8e6;
   text-align: center;
-  padding: 24px 18px;
-  font-size: 13px;
-  line-height: 1.7;
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 -4px 14px rgba(0,0,0,.25);
 }
+body { padding-bottom: 130px; }
 footer strong { color: var(--gold); }
 
 /* ---------- tablet & phone ---------- */
@@ -379,6 +386,7 @@ footer strong { color: var(--gold); }
   .search-row { flex-direction: column; }
   .search-row button { padding: 14px; }
   .container { padding: 0 12px 40px; }
+  body { padding-bottom: 150px; }
   .section { margin-top: 26px; }
   .cards { grid-template-columns: 1fr; }
   .calendar-panel { padding: 8px; }
