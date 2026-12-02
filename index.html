@@ -805,8 +805,8 @@ function closedText(key){
 }
 
 function renderToday(today){
-  $("todayDate").textContent = prettyDate(today);
-  $("asOf").textContent = "Schedule as of " + new Date().toLocaleString("en-PH", {timeZone:"Asia/Manila", timeStyle:"short"}) + ". The schedule may change, so please check again before you visit.";
+  $("todayDate").textContent = prettyDate(today) + " · " + new Date().toLocaleString("en-PH", {timeZone:"Asia/Manila", timeStyle:"short"});
+  $("asOf").textContent = "The schedule may change, so please check again before you visit.";
   const fb = fbLink();
   $("fbBtn").hidden = !fb;
   if(fb) $("fbBtn").href = fb;
