@@ -151,11 +151,13 @@ input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rg
 .modal { position: fixed; inset: 0; background: rgba(16,43,78,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
 .modal-box { background: #fff; border-radius: 14px; width: min(640px, 100%); max-height: 88vh; overflow-y: auto; padding: 22px; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
 .modal-x { position: absolute; top: 8px; right: 12px; background: none; border: none; font-size: 30px; line-height: 1; color: var(--navy); cursor: pointer; }
-.modal .day-title { margin: 0 30px 14px 0; font-size: 18px; color: var(--navy); }
+.modal .day-title { margin: 0 30px 4px 0; font-size: 18px; color: var(--navy); }
+.modal .asof { margin: 0 0 14px; }
 .modal .cards { margin-top: 0; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .fb svg { width: 18px; height: 18px; fill: #fff; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .title-row h2 { margin: 2px 0 0; }
+.asof { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .title-row .fb { margin-top: 0; padding: 6px 12px; font-size: 13px; }
 .title-row .fb svg { width: 15px; height: 15px; }
 
@@ -439,6 +441,7 @@ footer strong { color: var(--gold); }
         <a class="fb" id="fbBtn" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg>Follow</a>
       </div>
       <p id="todayDate"></p>
+      <p class="asof" id="asOf"></p>
       
     </div>
     <div class="cards" id="todayEvents"></div>
@@ -475,6 +478,7 @@ footer strong { color: var(--gold); }
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
     <button type="button" class="modal-x" id="modalClose" aria-label="Close">×</button>
     <h3 class="day-title" id="dayTitle"></h3>
+    <p class="asof" id="modalAsOf"></p>
     <div class="cards" id="dayList"></div>
   </div>
 </div>
@@ -792,6 +796,7 @@ function closedText(key){
 
 function renderToday(today){
   $("todayDate").textContent = prettyDate(today);
+  $("asOf").textContent = "Schedule as of " + new Date().toLocaleString("en-PH", {timeZone:"Asia/Manila", dateStyle:"medium", timeStyle:"short"}) + ". The schedule may change, so please check again before you visit.";
   const fb = fbLink();
   $("fbBtn").hidden = !fb;
   if(fb) $("fbBtn").href = fb;
@@ -853,6 +858,7 @@ function renderDayModal(){
   const today = manilaToday();
   const picked = visitsOn(selectedKey);
   $("dayTitle").innerHTML = esc(prettyDate(selectedKey)) + (selectedKey === today ? ' <span class="tag">Today</span>' : "");
+  $("modalAsOf").textContent = "Schedule as of " + new Date().toLocaleString("en-PH", {timeZone:"Asia/Manila", dateStyle:"medium", timeStyle:"short"}) + ". The schedule may change, so please check again before you visit.";
   $("dayList").innerHTML = picked.length
     ? picked.map(e => eventCard(e, today, true)).join("")
     : officeBox(officeOpen(selectedKey) ? `<b>No satellite registration on this day.</b><br>${OFFICE_LINE}` : closedText(selectedKey));
