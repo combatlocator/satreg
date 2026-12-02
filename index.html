@@ -484,8 +484,9 @@ footer strong { color: var(--gold); }
 </div>
 
 <footer>
-  <strong>COMELEC · BATANGAS</strong><br>
+  <strong>COMMISSION ON ELECTIONS · PROVINCE OF BATANGAS</strong><br>
   Satellite Registration Locator<br>
+  Last updated: <span id="lastUpd">–</span><br>
   Please verify schedule details with your local COMELEC office.
 </footer>
 
@@ -654,6 +655,7 @@ async function loadSchedules(){
     if(text.trim().startsWith("<")) throw new Error("The link returned a web page, not a CSV. Re-publish the sheet as CSV.");
 
     applySchedule(text);
+    reportSheet(text);
     saveCache(text);
   }catch(err){
     showNotice("Could not load the latest schedule. " + err.message);
@@ -908,9 +910,28 @@ function countVisit(){
   if(!COUNTER_URL) return;
   const cb = "cbVisit" + Date.now();
   const s = document.createElement("script");
-  window[cb] = d => { VISITS = d.visits; delete window[cb]; s.remove(); };
+  window[cb] = d => { VISITS = d.visits; if(d.updated) $("lastUpd").textContent = d.updated; delete window[cb]; s.remove(); };
   s.onerror = () => { delete window[cb]; s.remove(); };
   s.src = COUNTER_URL + "?action=hit&callback=" + cb;
+  document.body.appendChild(s);
+}
+// Simple fingerprint of the schedule text, to tell when the sheet has changed
+function hashText(s){
+  let h = 2166136261;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(16);
+}
+let LAST_HASH = null;
+function reportSheet(text){
+  if(!COUNTER_URL) return;
+  const h = hashText(text);
+  if(h === LAST_HASH) return;
+  LAST_HASH = h;
+  const cb = "cbSheet" + Date.now();
+  const s = document.createElement("script");
+  window[cb] = d => { if(d.updated) $("lastUpd").textContent = d.updated; delete window[cb]; s.remove(); };
+  s.onerror = () => { delete window[cb]; s.remove(); };
+  s.src = COUNTER_URL + "?action=check&hash=" + h + "&callback=" + cb;
   document.body.appendChild(s);
 }
 let logoTaps = 0, logoTimer = null, toastTimer = null;
