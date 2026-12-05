@@ -61,7 +61,7 @@ body {
 .hero {
   background: linear-gradient(120deg, var(--navy), var(--blue));
   color: #fff;
-  padding: 40px 6% 70px;
+  padding: 22px 6% 70px;
 }
 .hero small { color: var(--gold); font-weight: 700; letter-spacing: 2px; font-size: 13px; }
 .hero h1 { font-size: clamp(26px, 4.6vw, 40px); margin: 10px 0 10px; line-height: 1.2; }
@@ -185,7 +185,7 @@ input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rg
 .card .directions { align-self: center; }
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ev-date { font-size: 13px; color: var(--muted); font-weight: 700; }
-.card h3 { margin: 12px 0 6px; font-size: 18px; color: var(--navy); overflow-wrap: break-word; }
+.card h3 { margin: 6px 0 2px; font-size: 18px; color: var(--navy); overflow-wrap: break-word; }
 .card.is-cx h3 { text-decoration: line-through; }
 .detail { font-size: 14px; margin: 4px 0; line-height: 1.5; color: #56677a; overflow-wrap: break-word; }
 .detail strong { color: var(--text); }
@@ -409,7 +409,7 @@ footer strong { color: var(--gold); }
   .logo { width: 42px; height: 42px; }
   .topbar h3 { font-size: 15px; }
   .topbar small { font-size: 12px; }
-  .hero { padding: 30px 18px 60px; }
+  .hero { padding: 16px 18px 60px; }
   .picker { margin-top: -40px; padding: 14px; }
   .search-row { flex-direction: column; }
   .search-row button { padding: 14px; }
@@ -451,7 +451,6 @@ footer strong { color: var(--gold); }
 
 <section class="hero">
   <h1>Find satellite registration near you.</h1>
-  <p>See where and when satellite voter registration is being held in your city or municipality.</p>
 </section>
 
 <main class="container">
@@ -739,7 +738,9 @@ async function loadSchedules(){
     if(text.trim().startsWith("<")) throw new Error("The link returned a web page, not a CSV. Re-publish the sheet as CSV.");
 
     applySchedule(text);
-    reportSheet(text);
+    // only added or removed visits and closure dates count as a change (not status or note edits)
+    reportSheet(ROWS.map(e => [e.city, e.date, e.barangay, e.venue].join("|")).sort().join("\n")
+      + "\n" + Object.keys(OFFICE_DAYS.closed).concat(Object.keys(OFFICE_DAYS.open)).sort().join(","));
     saveCache(text);
   }catch(err){
     showNotice("Could not load the latest schedule. " + err.message);
@@ -881,7 +882,7 @@ function closedText(key){
 }
 
 function renderToday(today){
-  $("todayDate").textContent = prettyDate(today) + " · " + new Date().toLocaleString("en-PH", {timeZone:"Asia/Manila", timeStyle:"short"});
+  $("todayDate").textContent = prettyDate(today);
   $("asOf").textContent = "The schedule may change, so please check again before you visit.";
   const fb = fbLink();
   $("fbBtn").hidden = !fb;
