@@ -371,6 +371,34 @@ footer {
 body { padding-bottom: 130px; }
 footer strong { color: var(--gold); }
 
+
+/* ---------- registration period & requirements ---------- */
+.reqs {
+  margin-top: 16px; border-radius: 14px; padding: 16px 18px; color: #fff;
+  background: linear-gradient(120deg, var(--navy), var(--blue));
+  box-shadow: 0 10px 24px rgba(16,43,78,.22); border-left: 6px solid var(--gold);
+}
+.reqs summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.reqs summary::-webkit-details-marker { display: none; }
+.reqs-title { font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); width: 100%; }
+.reqs-dates { font-size: 18px; font-weight: 800; color: #fff; line-height: 1.3; }
+.reqs-more {
+  margin-left: auto; background: var(--gold); color: var(--navy); font-size: 13px; font-weight: 800;
+  padding: 7px 12px; border-radius: 999px; white-space: nowrap;
+}
+.reqs[open] .reqs-more { background: #fff; }
+.reqs-body {
+  margin: 14px -18px -16px; padding: 14px 18px 16px; background: #fff; color: var(--text);
+  border-radius: 0 0 14px 0; font-size: 14px; border-top: 1px solid var(--line);
+}
+.reqs-body h4 { margin: 14px 0 4px; font-size: 12px; color: var(--navy); letter-spacing: .6px; text-transform: uppercase; }
+.reqs-body h4:first-child { margin-top: 0; }
+.reqs-body p { margin: 0 0 4px; color: var(--muted); }
+.reqs-body ul { margin: 0; padding-left: 18px; columns: 2; column-gap: 18px; }
+.reqs-body li { break-inside: avoid; margin: 2px 0; }
+.reqs-body h4.no, .reqs-body ul.no li { color: var(--red); }
+@media (max-width: 600px) { .reqs-body ul { columns: 1; } .reqs-dates { font-size: 16px; } }
+
 /* ---------- tablet & phone ---------- */
 @media (max-width: 900px) {
   .cards { grid-template-columns: repeat(2, 1fr); }
@@ -437,6 +465,54 @@ footer strong { color: var(--gold); }
     </div>
     <p class="hint" id="pickHint">Choose your city or municipality to see its schedule.</p>
   </section>
+
+  <!-- Registration period and requirements (collapsed by default) -->
+  <details class="reqs">
+    <summary>
+      <span class="reqs-title">Registration period</span>
+      <span class="reqs-dates">November 10, 2026 to July 30, 2027</span>
+      <span class="reqs-more">Requirements ▾</span>
+    </summary>
+    <div class="reqs-body">
+      <h4>New registration, transfer, and reactivation</h4>
+      <p>With your residence address:</p>
+      <ul>
+        <li>National ID Card</li>
+        <li>Postal ID Card</li>
+        <li>PWD Card</li>
+        <li>Senior Citizen's ID Card</li>
+        <li>Student's ID Card</li>
+        <li>Driver's License / Student's Permit</li>
+        <li>NBI Clearance</li>
+        <li>Passport</li>
+        <li>SSS / GSIS / UMID Card</li>
+        <li>IBP Card</li>
+        <li>PRC License</li>
+        <li>NCIP Certificate of Confirmation</li>
+        <li>Other Government-Issued ID</li>
+      </ul>
+
+      <h4>Change of name or status</h4>
+      <ul>
+        <li>Marriage Contract</li>
+        <li>Court Order with Certificate of Finality</li>
+      </ul>
+
+      <h4>Correction of entries</h4>
+      <ul>
+        <li>Birth Certificate</li>
+      </ul>
+
+      <h4 class="no">Not accepted</h4>
+      <ul class="no">
+        <li>Barangay-Issued ID</li>
+        <li>Barangay Certification or Clearance</li>
+        <li>Police Clearance</li>
+        <li>Cedula</li>
+      </ul>
+    </div>
+  </details>
+
 
   <div class="notice" id="notice" hidden></div>
 
