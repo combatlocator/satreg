@@ -159,7 +159,7 @@ input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rg
 .fb svg { width: 18px; height: 18px; fill: #fff; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .title-row h2 { margin: 2px 0 0; }
-.asof { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+.asof { font-size: 12px; color: var(--muted); margin: 4px 0 0; font-style: italic; }
 .title-row .fb { margin-top: 0; padding: 6px 12px; font-size: 13px; }
 .title-row .fb svg { width: 15px; height: 15px; }
 
@@ -697,7 +697,7 @@ function applySchedule(text){
     const col = name => head.indexOf(name);
     const C = {
       city: col("CITY/MUNICIPALITY"), brgy: col("BARANGAY"), date: col("DATE"), loc: col("LOCATION"),
-      status: col("STATUS"), addr: col("ADDRESS"), notes: col("NOTES"), fb: head.findIndex(h => h.includes("FACEBOOK") || h.startsWith("FB"))
+      status: col("STATUS"), addr: col("ADDRESS"), notes: col("NOTES"), fb: head.findIndex(h => h.includes("FACEBOOK") || h.startsWith("FB")), upd: col("LAST UPDATED")
     };
     if([C.city, C.brgy, C.date, C.loc].some(i => i < 0))
       throw new Error("Check that the headers CITY/MUNICIPALITY, BARANGAY, DATE, LOCATION and STATUS are spelled correctly.");
@@ -706,8 +706,10 @@ function applySchedule(text){
     const out = [];
     const fbMap = {};
     const officeDays = {closed:{}, open:{}, half:{}};
+    let stamp = "";
     let lastCity = "";
     for(const r of table.slice(1)){
+      if(!stamp && C.upd >= 0) stamp = get(r, C.upd);
       const rawCity = get(r, C.city);
       if(rawCity) lastCity = rawCity;          // blank city cells mean "same as above"
       const cityName = cleanCity(rawCity || lastCity);
@@ -734,6 +736,7 @@ function applySchedule(text){
       });
     }
     ROWS = out;
+    $("lastUpd").textContent = stamp || "–";
     FBLINK = fbMap;
     OFFICE_DAYS = officeDays;
     if(!ROWS.length) showNotice("The sheet has rows, but none had a usable DATE. Check the date column.");
@@ -756,9 +759,6 @@ async function loadSchedules(){
     if(text.trim().startsWith("<")) throw new Error("The link returned a web page, not a CSV. Re-publish the sheet as CSV.");
 
     applySchedule(text);
-    // only added or removed visits and closure dates count as a change (not status or note edits)
-    PENDING_REPORT = (ROWS.map(e => [e.city, e.date, e.barangay, e.venue].join("|")).sort().join("\n")
-      + "\n" + Object.keys(OFFICE_DAYS.closed).concat(Object.keys(OFFICE_DAYS.open)).sort().join(","));
     saveCache(text);
   }catch(err){
     showNotice("Could not load the latest schedule. " + (err.name === "AbortError" ? "Google Sheets is taking too long." : err.message));
@@ -1041,30 +1041,9 @@ function countVisit(){
   if(!COUNTER_URL) return;
   const cb = "cbVisit" + Date.now();
   const s = document.createElement("script");
-  window[cb] = d => { VISITS = d.visits; if(d.updated) $("lastUpd").textContent = d.updated; delete window[cb]; s.remove(); };
+  window[cb] = d => { VISITS = d.visits; delete window[cb]; s.remove(); };
   s.onerror = () => { delete window[cb]; s.remove(); };
   s.src = COUNTER_URL + "?action=hit&callback=" + cb;
-  document.body.appendChild(s);
-}
-// Simple fingerprint of the schedule text, to tell when the sheet has changed
-function hashText(s){
-  let h = 2166136261;
-  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-  return h.toString(16);
-}
-let LAST_HASH = null;
-let PENDING_REPORT = "";   // schedule fingerprint, sent after the schedule has loaded
-function sendPending(){ if(PENDING_REPORT) reportSheet(PENDING_REPORT); }
-function reportSheet(text){
-  if(!COUNTER_URL) return;
-  const h = hashText(text);
-  if(h === LAST_HASH) return;
-  LAST_HASH = h;
-  const cb = "cbSheet" + Date.now();
-  const s = document.createElement("script");
-  window[cb] = d => { if(d.updated) $("lastUpd").textContent = d.updated; delete window[cb]; s.remove(); };
-  s.onerror = () => { delete window[cb]; s.remove(); };
-  s.src = COUNTER_URL + "?action=check&hash=" + h + "&callback=" + cb;
   document.body.appendChild(s);
 }
 let logoTaps = 0, logoTimer = null, toastTimer = null;
@@ -1087,8 +1066,8 @@ if(cachedCsv){ try{ applySchedule(cachedCsv); LOADED = true; }catch(e){} }
 buildPicker();
 renderAll();
 // counter calls wait until the schedule has loaded, so they don't slow it down
-loadSchedules().then(() => { countVisit(); sendPending(); });
-setInterval(() => loadSchedules().then(sendPending), REFRESH_MINUTES * 60 * 1000);   // refresh from Google Sheets every 5 minutes
+loadSchedules().then(() => countVisit());
+setInterval(loadSchedules, REFRESH_MINUTES * 60 * 1000);   // refresh from Google Sheets every 5 minutes
 setInterval(renderAll, 60 * 1000);                          // keep statuses right, e.g. at 6:00 pm
 </script>
 </body>
