@@ -306,6 +306,8 @@ input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rg
 .day.st-done { background: var(--grey-soft); border-color: #9aa5b4; }
 .day.st-cancelled { background: var(--red-soft); border-color: var(--red); }
 .day.st-off { background: #374151; border-color: #111827; }
+.dhalf { align-self: stretch; text-align: center; font-size: 10px; font-weight: 800; letter-spacing: .5px; color: #8a5a00; background: #fff4d6; border-radius: 4px; padding: 1px 3px; }
+.halfnote { grid-column: 1 / -1; background: #fff4d6; color: #8a5a00; border-radius: 10px; padding: 10px 14px; text-align: center; font-size: 14px; margin-bottom: 4px; }
 .day.st-off .dn { color: #fff; }
 .doff {
   align-self: stretch; text-align: center; font-size: 10px; font-weight: 800; letter-spacing: .5px;
@@ -377,7 +379,7 @@ footer strong { color: var(--gold); }
 
 
 /* ---------- registration period & requirements ---------- */
-.container.reqs-top { padding-bottom: 0; }
+.container.reqs-top { padding-bottom: 14px; }
 .reqs {
   margin-top: 16px; border-radius: 14px; padding: 16px 18px; color: #fff;
   background: linear-gradient(120deg, var(--navy), var(--blue));
@@ -438,6 +440,7 @@ footer strong { color: var(--gold); }
   }
   .dmore { font-size: 8.5px; }
   .doff { font-size: 8px; padding: 1px 1px; letter-spacing: 0; }
+  .dhalf { font-size: 8px; padding: 1px 1px; letter-spacing: 0; }
   .browse { grid-template-columns: repeat(2, 1fr); }
   .browse button { font-size: 13px; padding: 10px 8px; }
 }
@@ -603,7 +606,7 @@ let city = "";        // chosen city/municipality
 let monthKey = "";    // "YYYY-MM" shown in the calendar
 let selectedKey = ""; // date picked in the calendar ("YYYY-MM-DD")
 let FBLINK = {};      // city -> Facebook page link
-let OFFICE_DAYS = {closed:{}, open:{}}; // office-wide overrides from rows with CITY = ALL
+let OFFICE_DAYS = {closed:{}, open:{}, half:{}}; // office-wide overrides from rows with CITY = ALL
 
 /* ---------- dates (always Philippine time) ---------- */
 function manilaToday(){
@@ -701,7 +704,7 @@ function applySchedule(text){
     const get = (r, i) => i >= 0 ? (r[i] || "").trim() : "";
     const out = [];
     const fbMap = {};
-    const officeDays = {closed:{}, open:{}};
+    const officeDays = {closed:{}, open:{}, half:{}};
     let lastCity = "";
     for(const r of table.slice(1)){
       const rawCity = get(r, C.city);
@@ -713,6 +716,7 @@ function applySchedule(text){
         const st = get(r, C.status).toUpperCase();
         if(date && st.includes("CLOSE")) officeDays.closed[date] = true;
         if(date && st.includes("OPEN")) officeDays.open[date] = true;
+        if(date && st.includes("HALF")) officeDays.half[date] = true;
         continue;
       }
       const fbRaw = get(r, C.fb);
@@ -870,7 +874,7 @@ function addDays(key, n){
   return new Date(Date.UTC(y, m-1, d+n)).toISOString().slice(0,10);
 }
 function officeOpen(key){
-  if(OFFICE_DAYS.open[key]) return true;
+  if(OFFICE_DAYS.open[key] || OFFICE_DAYS.half[key]) return true;
   if(OFFICE_DAYS.closed[key]) return false;
   const [y,m,d] = key.split("-").map(Number);
   const wd = new Date(Date.UTC(y, m-1, d)).getUTCDay();   // 0 = Sunday
@@ -887,6 +891,10 @@ function nextOfficeDay(from){
 function closedText(key){
   const next = nextOfficeDay(key);
   return `<b>The COMELEC office is closed.</b><br>${next ? "Next office day: " + esc(prettyDate(next)) : ""}`;
+}
+
+function halfNote(key){
+  return OFFICE_DAYS.half[key] ? `<div class="halfnote"><b>Office half day</b> · 8:00 AM – 12:00 PM</div>` : "";
 }
 
 function renderToday(today){
@@ -906,10 +914,14 @@ function renderToday(today){
   $("todayEvents").innerHTML = list.length
     ? list.map(e => eventCard(e, today)).join("")
     : officeBox(officeOpen(today) ? `<b>No satellite registration today.</b><br>${OFFICE_LINE}` : closedText(today), nextVisitHTML(today));
+  if(halfNote(today)) $("todayEvents").insertAdjacentHTML("afterbegin", halfNote(today));
 }
 
 function cityMonths(){
-  return [...new Set(ROWS.filter(e => e.city === city).map(e => e.date.slice(0,7)))].sort();
+  // months with this city's visits, plus months with office-wide dates from the sheet (CITY = ALL)
+  const dates = ROWS.filter(e => e.city === city).map(e => e.date)
+    .concat(Object.keys(OFFICE_DAYS.closed), Object.keys(OFFICE_DAYS.open), Object.keys(OFFICE_DAYS.half));
+  return [...new Set(dates.map(d => d.slice(0,7)))].sort();
 }
 function moveMonth(step){
   const list = cityMonths();
@@ -950,6 +962,7 @@ function renderCalendar(){
     const key = `${monthKey}-${String(d).padStart(2,"0")}`;
     const list = visitsOn(key);
     const closed = !officeOpen(key);
+    const halfDay = !!OFFICE_DAYS.half[key];
     const allCx = list.length > 0 && list.every(e => e.cancelled);
     const st = !list.length ? (closed ? "st-off" : "") : allCx ? "st-cancelled" : key === today ? "st-today" : key > today ? "st-upcoming" : "st-done";
     const cls = ["day", st, key === today ? "today" : "", key === selectedKey ? "sel" : ""].join(" ");
@@ -958,6 +971,7 @@ function renderCalendar(){
     html += `<div class="${cls}" data-key="${key}" aria-label="${esc(shortDate(key))}, ${list.length} ${list.length===1 ? "visit" : "visits"}">
       <span class="dn">${d}</span>
       ${closed ? '<span class="doff">CLOSED</span>' : ""}
+      ${halfDay ? '<span class="dhalf">HALF DAY</span>' : ""}
       <span class="dchips">${chips}</span>
     </div>`;
   }
@@ -971,9 +985,9 @@ function renderDayModal(){
   const picked = visitsOn(selectedKey);
   $("dayTitle").innerHTML = esc(prettyDate(selectedKey)) + (selectedKey === today ? ' <span class="tag">Today</span>' : "");
   $("modalAsOf").textContent = "Schedule as of " + new Date().toLocaleString("en-PH", {timeZone:"Asia/Manila", dateStyle:"medium", timeStyle:"short"}) + ". The schedule may change, so please check again before you visit.";
-  $("dayList").innerHTML = picked.length
+  $("dayList").innerHTML = halfNote(selectedKey) + (picked.length
     ? picked.map(e => eventCard(e, today, true)).join("")
-    : officeBox(officeOpen(selectedKey) ? `<b>No satellite registration on this day.</b><br>${OFFICE_LINE}` : closedText(selectedKey));
+    : officeBox(officeOpen(selectedKey) ? `<b>No satellite registration on this day.</b><br>${OFFICE_LINE}` : closedText(selectedKey)));
 }
 function openDay(key){
   selectedKey = key;
