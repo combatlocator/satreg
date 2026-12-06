@@ -751,7 +751,7 @@ async function loadSchedules(){
 
     applySchedule(text);
     // only added or removed visits and closure dates count as a change (not status or note edits)
-    reportSheet(ROWS.map(e => [e.city, e.date, e.barangay, e.venue].join("|")).sort().join("\n")
+    PENDING_REPORT = (ROWS.map(e => [e.city, e.date, e.barangay, e.venue].join("|")).sort().join("\n")
       + "\n" + Object.keys(OFFICE_DAYS.closed).concat(Object.keys(OFFICE_DAYS.open)).sort().join(","));
     saveCache(text);
   }catch(err){
@@ -1047,6 +1047,8 @@ function hashText(s){
   return h.toString(16);
 }
 let LAST_HASH = null;
+let PENDING_REPORT = "";   // schedule fingerprint, sent after the schedule has loaded
+function sendPending(){ if(PENDING_REPORT) reportSheet(PENDING_REPORT); }
 function reportSheet(text){
   if(!COUNTER_URL) return;
   const h = hashText(text);
@@ -1078,9 +1080,9 @@ const cachedCsv = loadCache();
 if(cachedCsv){ try{ applySchedule(cachedCsv); LOADED = true; }catch(e){} }
 buildPicker();
 renderAll();
-loadSchedules();
-countVisit();
-setInterval(loadSchedules, REFRESH_MINUTES * 60 * 1000);   // refresh from Google Sheets every 5 minutes
+// counter calls wait until the schedule has loaded, so they don't slow it down
+loadSchedules().then(() => { countVisit(); sendPending(); });
+setInterval(() => loadSchedules().then(sendPending), REFRESH_MINUTES * 60 * 1000);   // refresh from Google Sheets every 5 minutes
 setInterval(renderAll, 60 * 1000);                          // keep statuses right, e.g. at 6:00 pm
 </script>
 </body>
