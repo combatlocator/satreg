@@ -38,6 +38,8 @@ body {
 
 /* ---------- top bar ---------- */
 .topbar {
+  justify-content: center;
+  text-align: center;
   background: var(--navy);
   color: #fff;
   padding: 16px 6%;
@@ -274,7 +276,8 @@ input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rg
   background: #edf2f7; color: var(--navy); border: none; border-radius: 9px;
   width: 42px; height: 42px; font-size: 22px; line-height: 1; cursor: pointer; font-family: inherit;
 }
-.calendar-header .nav button:hover { background: var(--navy); color: #fff; }
+.calendar-header .nav button:not(:disabled):hover { background: var(--navy); color: #fff; }
+.calendar-header .nav button:disabled { opacity: .3; cursor: default; }
 #monthLabel { font-weight: 700; color: var(--navy); min-width: 150px; text-align: center; font-size: 17px; }
 .cal-sub { margin: 6px 0 14px; color: var(--muted); font-size: 14px; }
 
@@ -374,6 +377,7 @@ footer strong { color: var(--gold); }
 
 
 /* ---------- registration period & requirements ---------- */
+.container.reqs-top { padding-bottom: 0; }
 .reqs {
   margin-top: 16px; border-radius: 14px; padding: 16px 18px; color: #fff;
   background: linear-gradient(120deg, var(--navy), var(--blue));
@@ -450,22 +454,7 @@ footer strong { color: var(--gold); }
   </div>
 </header>
 
-<section class="hero">
-  <h1>Find satellite registration near you.</h1>
-</section>
-
-<main class="container">
-
-  <!-- Step 1: choose the city or municipality -->
-  <section class="picker" aria-labelledby="pickLabel">
-    <label for="searchInput" id="pickLabel"><span>1</span>Select city/municipality</label>
-    <div class="picker-wrap">
-      <input id="searchInput" type="search" readonly placeholder="Tap to choose a city/municipality">
-      <div class="dd" id="dd" hidden></div>
-    </div>
-    <p class="hint" id="pickHint">Choose your city or municipality to see its schedule.</p>
-  </section>
-
+<div class="container reqs-top">
   <!-- Registration period and requirements (collapsed by default) -->
   <details class="reqs">
     <summary>
@@ -512,6 +501,24 @@ footer strong { color: var(--gold); }
       </ul>
     </div>
   </details>
+</div>
+
+<section class="hero">
+  <h1>Find satellite registration near you.</h1>
+</section>
+
+<main class="container">
+
+  <!-- Step 1: choose the city or municipality -->
+  <section class="picker" aria-labelledby="pickLabel">
+    <label for="searchInput" id="pickLabel"><span>1</span>Select city/municipality</label>
+    <div class="picker-wrap">
+      <input id="searchInput" type="search" readonly placeholder="Tap to choose a city/municipality">
+      <div class="dd" id="dd" hidden></div>
+    </div>
+    <p class="hint" id="pickHint">Choose your city or municipality to see its schedule.</p>
+  </section>
+
 
 
   <div class="notice" id="notice" hidden></div>
@@ -569,9 +576,7 @@ footer strong { color: var(--gold); }
 
 <footer>
   <strong>COMMISSION ON ELECTIONS · PROVINCE OF BATANGAS</strong><br>
-  Satellite Registration Locator<br>
-  Last updated: <span id="lastUpd">–</span><br>
-  Please verify schedule details with your local COMELEC office.
+  Last updated: <span id="lastUpd">–</span>
 </footer>
 
 <script>
@@ -903,6 +908,15 @@ function renderToday(today){
     : officeBox(officeOpen(today) ? `<b>No satellite registration today.</b><br>${OFFICE_LINE}` : closedText(today), nextVisitHTML(today));
 }
 
+function cityMonths(){
+  return [...new Set(ROWS.filter(e => e.city === city).map(e => e.date.slice(0,7)))].sort();
+}
+function moveMonth(step){
+  const list = cityMonths();
+  const j = list.indexOf(monthKey) + step;
+  if(j >= 0 && j < list.length){ monthKey = list[j]; selectedKey = ""; renderCalendar(); }
+}
+
 function renderCalendar(){
   const sec = $("calSec");
   if(!city){ sec.hidden = true; return; }
@@ -910,6 +924,14 @@ function renderCalendar(){
 
   const today = manilaToday();
   if(!monthKey) monthKey = today.slice(0,7);
+  // only months that have visits for this city; open on the nearest one
+  const months = cityMonths();
+  if(months.length && !months.includes(monthKey)){
+    const now = today.slice(0,7);
+    monthKey = months.find(m => m >= now) || months[months.length - 1];
+  }
+  $("prevM").disabled = months.indexOf(monthKey) <= 0;
+  $("nextM").disabled = months.indexOf(monthKey) >= months.length - 1;
   if(!selectedKey || selectedKey.slice(0,7) !== monthKey)
     selectedKey = monthKey === today.slice(0,7) ? today : monthKey + "-01";
 
@@ -989,8 +1011,8 @@ $("cal").addEventListener("click", e => {
 $("modalClose").addEventListener("click", closeDay);
 $("dayModal").addEventListener("click", e => { if(e.target.id === "dayModal") closeDay(); });
 document.addEventListener("keydown", e => { if(e.key === "Escape") closeDay(); });
-$("prevM").addEventListener("click", () => { monthKey = addMonths(monthKey || manilaToday().slice(0,7), -1); renderCalendar(); });
-$("nextM").addEventListener("click", () => { monthKey = addMonths(monthKey || manilaToday().slice(0,7), 1);  renderCalendar(); });
+$("prevM").addEventListener("click", () => moveMonth(-1));
+$("nextM").addEventListener("click", () => moveMonth(1));
 
 /* ---------- visit counter (hidden) ---------- */
 let VISITS = null;
