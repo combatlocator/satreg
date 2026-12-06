@@ -1047,18 +1047,19 @@ function countVisit(){
   document.body.appendChild(s);
 }
 let logoTaps = 0, logoTimer = null, toastTimer = null;
-document.querySelector(".logo").addEventListener("click", () => {
+const onLogoTap = () => {
   logoTaps++;
   clearTimeout(logoTimer);
   logoTimer = setTimeout(() => { logoTaps = 0; }, 800);
   if(logoTaps < 3) return;
   logoTaps = 0;
   const box = $("toast");
-  box.textContent = VISITS === null ? "Visits: not available" : "Visits: " + VISITS.toLocaleString("en-PH");
+  box.textContent = VISITS === null ? "Visits: not available yet" : "Visits: " + VISITS.toLocaleString("en-PH");
   box.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { box.hidden = true; }, 4000);
-});
+};
+document.querySelectorAll(".logo").forEach(logo => logo.addEventListener("click", onLogoTap));
 
 // Start: show the saved copy at once (if any), then refresh from Google Sheets
 const cachedCsv = loadCache();
