@@ -203,6 +203,7 @@ input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rg
 .status.upcoming { background: #e6edff; color: var(--blue); }
 .status.done { background: var(--grey-soft); color: var(--grey); }
 .status.cancelled { background: var(--red-soft); color: var(--red); }
+.status.half { background: #fff4d6; color: #8a5a00; }
 
 .directions {
   align-self: flex-start;
@@ -718,7 +719,8 @@ function applySchedule(text){
         barangay, venue, date,
         address: get(r, C.addr),
         notes: get(r, C.notes),
-        cancelled: get(r, C.status).toUpperCase().includes("CANCEL")
+        cancelled: get(r, C.status).toUpperCase().includes("CANCEL"),
+        half: get(r, C.status).toUpperCase().includes("HALF")
       });
     }
     ROWS = out;
@@ -791,6 +793,7 @@ function visitsOn(key){
 // Cancelled comes from the sheet. Today has no status label; future = Upcoming; past = Completed.
 function statusOf(e, today){
   if(e.cancelled) return {text:"CANCELLED", cls:"cancelled"};
+  if(e.half) return {text:"HALF DAY · 8:00 AM – 12:00 PM", cls:"half"};
   if(e.date === today) return {text:"", cls:"today"};
   if(e.date > today) return {text:"UPCOMING", cls:"upcoming"};
   return {text:"COMPLETED", cls:"done"};
@@ -804,7 +807,7 @@ function mapUrl(e){
 /* ---------- building blocks ---------- */
 function eventCard(e, today, showAll){
   const s = statusOf(e, today);
-  const badge = s.text && (showAll || s.cls === "cancelled" || s.cls === "upcoming") ? `<span class="status ${s.cls}">${s.text}</span>` : "";
+  const badge = s.text && (showAll || s.cls === "cancelled" || s.cls === "upcoming" || s.cls === "half") ? `<span class="status ${s.cls}">${s.text}</span>` : "";
   return `
     <article class="card ${e.cancelled ? "is-cx" : ""}">
       ${badge}
