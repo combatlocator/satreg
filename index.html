@@ -744,7 +744,13 @@ async function loadSchedules(){
   try{
     if(!SHEET_CSV_URL) throw new Error("The schedule link is not set yet. Please contact the administrator.");
 
-    const res = await fetch(SHEET_CSV_URL + (SHEET_CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache:"no-store"});
+    // give Google Sheets 10 seconds; after that, keep showing the saved schedule
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    let res;
+    try{
+      res = await fetch(SHEET_CSV_URL + (SHEET_CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache:"no-store", signal: ctrl.signal});
+    } finally { clearTimeout(timer); }
     if(!res.ok) throw new Error("Unable to load the schedule (HTTP " + res.status + ").");
     const text = await res.text();
     if(text.trim().startsWith("<")) throw new Error("The link returned a web page, not a CSV. Re-publish the sheet as CSV.");
@@ -755,7 +761,7 @@ async function loadSchedules(){
       + "\n" + Object.keys(OFFICE_DAYS.closed).concat(Object.keys(OFFICE_DAYS.open)).sort().join(","));
     saveCache(text);
   }catch(err){
-    showNotice("Could not load the latest schedule. " + err.message);
+    showNotice("Could not load the latest schedule. " + (err.name === "AbortError" ? "Google Sheets is taking too long." : err.message));
   }
   LOADED = true;
   buildPicker();
